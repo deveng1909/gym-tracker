@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <!-- Browserregeln: nur das Skript unten und nur die eigene Adresse. Der sha256-Wert gehört genau zu diesem Skript.
      Nach jeder Änderung am Skript neu berechnen, sonst startet die App nicht. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-3V4UCQr6U5SMW0nQT3oE9ijVUHqvnFY9sicGTclgR6k='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-L6WAIBt9vvo/NqCfeSKV7qc67fpYJogFERjjxqM/7lY='; style-src 'unsafe-inline'; img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>Gym-Tracker</title>
 <meta name="claude:search" content="Trainingstagebuch fürs Fitnessstudio: Sätze mit Gewicht und Wiederholungen erfassen, je Übung mit einem früheren Training vergleichen, wöchentliche Empfehlungen zum Trainingsziel bekommen und Daten sichern. Handy-App mit roter Kopfzeile, Übungsliste und Leiste unten. Auch: Workout-Log, Krafttraining-Tracker, Fitness-App.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
@@ -139,6 +139,8 @@ const doneOf=w=>[...new Set(setsOf(w.id).map(s=>s.x))];
 /* Jedes Training hat seine eigene Übungsliste (w.ex). Der Plan ist nur die Vorlage beim Start. */
 const exOf=w=>[...new Set([...(w.ex||(w.end?[]:plan())),...doneOf(w)])];
 const active=()=>all('workout').filter(w=>!w.end).sort(byDate).at(-1);
+/* Nach dem Beenden bietet die Startseite die Sicherung an, auch nach einem Neustart der App, bis gesichert oder „Nicht jetzt“ gewählt wurde. */
+const offer=()=>{const w=R.get(meta('offer'));return w&&!w.del&&w.end>(meta('export')||0)?w:null};
 const trainedDates=()=>[...new Set(all('workout').filter(w=>setsOf(w.id).length).map(w=>w.date))];
 
 /* ---------- Empfehlungen ----------
@@ -202,9 +204,9 @@ const exItem=(id,act)=>{const l=sessions(id),s=l.at(-1),c=chg(l,id);return `<li>
 const V={
  train(){const w=active();return w?V.workout(w):V.home()},
  home(){const mon=new Date();mon.setDate(mon.getDate()-(mon.getDay()+6)%7);const n=trainedDates().filter(d=>d>=iso(mon)&&d<=iso(new Date())).length;
-  const lb=meta('export'),need=all('set').length&&(!lb||Date.now()-lb>7*864e5);
+  const lb=meta('export'),done=offer(),need=!done&&all('set').length&&(!lb||Date.now()-lb>7*864e5);
   return [`<h1>Nächstes Training</h1><p>${n===1?'1 Training':n+' Trainings'} in dieser Woche, dein Ziel sind 2</p>`,
-  `<button class="btn main" data-a="start">Training starten</button>${need?`<div class="note" style="margin:16px 0 0"><b>Sicherung ${lb?'älter als 7 Tage':'fehlt noch'}.</b> <button class="btn txt" data-a="tab" data-v="data">Jetzt sichern</button></div>`:''}
+  `${done?`<div class="note"><b>Training vom ${day(done.date)} gespeichert, ${nS(setsOf(done.id).length)}.</b><p style="margin:4px 0 12px">Sichere es jetzt: Wähle „In Dateien sichern“ und dann iCloud Drive.</p><button class="btn main" data-a="json">Jetzt sichern</button><button class="btn txt" data-a="later">Nicht jetzt</button></div>`:''}<button class="btn${done?'" style="width:100%':' main'}" data-a="start">Training starten</button>${need?`<div class="note" style="margin:16px 0 0"><b>Sicherung ${lb?'älter als 7 Tage':'fehlt noch'}.</b> <button class="btn txt" data-a="tab" data-v="data">Jetzt sichern</button></div>`:''}
   ${V.advice()}<h2>Dein Plan</h2><p class="hint">Rechts: Veränderung des geschätzten Maximums zum Training davor</p><ul class="list" style="margin-top:8px">${plan().map(id=>exItem(id,'detail')).join('')||'<li class="hint" style="padding:16px 0">Der Plan ist leer.</li>'}</ul><button class="btn txt" data-a="planedit">Plan bearbeiten</button>${V.bars()}`]},
  advice(){const l=advice();return `<h2>Empfehlungen für diese Woche</h2>${l.length?`<ul class="list">${l.map(a=>`<li class="adv"><b>${esc(a.text)}</b><p>${esc(a.why)}</p>${a.status==='open'?`<div class="row"><button class="btn" data-a="advyes" data-v="${esc(a.id)}">Annehmen</button><button class="btn txt" data-a="advno" data-v="${esc(a.id)}">Ablehnen</button></div>`:`<div class="row"><span class="hint">${a.status==='yes'?'Angenommen':'Abgelehnt'}</span><button class="btn txt" data-a="advopen" data-v="${esc(a.id)}">Ändern</button></div>`}</li>`).join('')}</ul>`:`<p>${trainedDates().length<3?'Nach drei Trainings bekommst du hier die ersten Empfehlungen.':'Diese Woche ist nichts zu ändern. Mach weiter wie bisher.'}</p>`}${trainedDates().length<3?'':'<button class="btn txt" data-a="reeval">Neu auswerten</button>'}`},
  bars(){const mu=Object.entries(muscles()).sort((a,b)=>a[1]-b[1]),g=goal();if(!mu.some(m=>m[1]))return '';const mx=Math.max(12,...mu.map(m=>m[1]));return `<h2>Sätze pro Woche</h2><p class="hint" style="margin-bottom:8px">Schnitt der letzten 14 Tage, Hilfsmuskeln zählen halb. Der blaue Strich ist dein Mindestwert von ${g.min}.</p>${mu.map(([m,v])=>`<div class="bar${v<g.min?' low':''}"><span>${esc(m)}</span><i><u style="width:${v/mx*100}%"></u><s style="left:${g.min/mx*100}%"></s></i><b>${num(v)}</b></div>`).join('')}`},
@@ -277,7 +279,8 @@ const newEx=async()=>{const n=await ask({title:'Name der neuen Übung',input:'',
 const A={
  tab:v=>{S.tab=v;S.x=null;S.sub=null;S.wid=null;reset();render(1)},
  start:async()=>{await put({id:uid(),type:'workout',date:iso(new Date()),start:Date.now(),end:null,note:'',ex:plan()});S.tab='train';S.wid=null;S.open=plan()[0]||null;reset();render(1);navigator.storage?.persist?.().catch(()=>{})},
- finish:async()=>{const w=active(),n=setsOf(w.id).length;if(!n){if(!await ask({title:'Training verwerfen?',text:'Es ist noch kein Satz gespeichert.',ok:'Verwerfen'}))return;w.del=true}w.end=Date.now();w.ex=doneOf(w);await put(w);S.open=null;reset();render(1);if(n)toast(`Training gespeichert, ${nS(n)}.`)},
+ finish:async()=>{const w=active(),n=setsOf(w.id).length;if(!n){if(!await ask({title:'Training verwerfen?',text:'Es ist noch kein Satz gespeichert.',ok:'Verwerfen'}))return;w.del=true}w.end=Date.now();w.ex=doneOf(w);await put(w);if(n)await setMeta('offer',w.id);S.open=null;reset();render(1)},
+ later:async()=>{await setMeta('offer',null);render()},
  open:v=>{S.open=S.open===v?null:v;reset();render()},
  step:(v,b)=>{const k=b.dataset.k,st=k==='kg'?ex(S.open).step:1,c=parse(S.draft[k]);S.draft[k]=Math.max(k==='kg'?0:1,+((Number.isFinite(c)?c:0)+v*st).toFixed(2));$('#in-'+k).value=String(S.draft[k]).replace('.',',')},
  save:async()=>{const w=wNow(),kg=parse(S.draft.kg),reps=parse(S.draft.reps);if(!(kg>=0&&kg<=1000&&Number.isInteger(reps)&&reps>0&&reps<=500))return toast('Bitte Gewicht und ganze Wiederholungen prüfen.');
@@ -298,7 +301,7 @@ const A={
  pup:async v=>{const p=plan();[p[v-1],p[v]]=[p.at(v),p.at(v-1)];await put({...R.get(PLAN),ex:p});render()},
  pdel:async v=>{const o=R.get(PLAN),p=plan();p.splice(v,1);await put({...o,ex:p});render();toast('Aus dem Plan entfernt.',async()=>{await put({...o});render()})},
  padd:async()=>{const id=await pickEx('In den Plan aufnehmen',plan());if(!id)return;await put({...R.get(PLAN),ex:[...plan(),id]});render()},
- json:async()=>{const rec=[...R.values()].filter(r=>r.type!=='meta');if(await saveFile(`gym-sicherung-${iso(new Date())}.json`,JSON.stringify({format:'gym-tracker',v:1,exported:new Date().toISOString(),rec}),'application/json')){await setMeta('export',Date.now());render()}},
+ json:async()=>{const rec=[...R.values()].filter(r=>r.type!=='meta');if(await saveFile(`gym-sicherung-${iso(new Date())}.json`,JSON.stringify({format:'gym-tracker',v:1,exported:new Date().toISOString(),rec}),'application/json')){await setMeta('export',Date.now());render();toast('Sicherung erstellt.')}},
  csv:()=>{const c=v=>`"${String(v).replace(/^[=+\-@]/,"'$&").replace(/"/g,'""')}"`;const rows=all('workout').sort(byDate).flatMap(w=>[...new Set(setsOf(w.id).map(s=>s.x))].flatMap(x=>setsOf(w.id,x).map((s,i)=>[w.date,c(ex(x).name),i+1,String(s.kg).replace('.',','),s.reps].join(';'))));saveFile(`gym-${iso(new Date())}.csv`,'\ufeff'+['Datum;Übung;Satz;Gewicht kg;Wiederholungen',...rows].join('\r\n'),'text/csv')},
  pick:()=>$('#file').click(),undo:async()=>{const u=undo;$('#toast').hidden=true;undo=null;if(u)await u()}
 };
