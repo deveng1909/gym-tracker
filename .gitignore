@@ -1,0 +1,5 @@
+# Persönliche Trainingsdaten gehören nicht ins Repository
+startdaten.json
+gym-sicherung-*.json
+gym-*.csv
+*.zip
