@@ -1,5 +1,5 @@
 // Macht die App offline nutzbar. Bei jeder neuen Version die Nummer erhöhen.
-const V = 'gym-v5';
+const V = 'gym-v6';
 const FILES = ['./', 'manifest.json', 'icon-180.png', 'icon-512.png'];
 
 // Installieren: Läuft einmal, wenn der Browser eine neue Fassung dieser Datei findet.

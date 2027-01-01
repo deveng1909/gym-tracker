@@ -34,6 +34,6 @@ Du kannst dieselbe oder eine überlappende Sicherung beliebig oft einlesen. Jede
 
 ## Wichtig
 
-- Sichere einmal pro Woche unter „Daten“ nach iCloud Drive. Wird die App gelöscht, sind die Daten auf dem iPhone weg.
+- Sichere nach jedem Training mit „Jetzt sichern“ nach iCloud Drive. Der Knopf erscheint, sobald du das Training beendest. Unter „Daten“ geht es jederzeit. Wird die App gelöscht, sind die Daten auf dem iPhone weg.
 - Ändere die Webadresse nicht ohne vorherige Sicherung, benenne also auch das Repository nicht um. Eine neue Adresse startet mit leeren Daten.
-- Für eine neue Version die Dateien in `docs` auf `main` ersetzen und in `sw.js` die Nummer bei `V` erhöhen. Die Trainings bleiben erhalten.
+- Für eine neue Version die Dateien in `docs` auf `main` ersetzen und in `sw.js` die Nummer bei `V` erhöhen. Wurde das Skript in `index.html` geändert, muss auch die Prüfsumme `sha256-…` oben in der Datei neu berechnet sein, sonst bleibt die App leer. Die Trainings bleiben erhalten. Auf dem iPhone die App mit Internetverbindung öffnen, kurz warten, ganz schließen und erneut öffnen.
